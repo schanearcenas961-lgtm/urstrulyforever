@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AdLaunch Hub - Deployable Demo</title>
+<style>
+body { font-family: Arial; margin:0; background:#0b1220; color:white;}
+header {background:#111827;padding:15px;text-align:center;}
+.container {padding:20px;}
+.card {background:#1f2937;padding:15px;border-radius:10px;margin:10px 0;}
+input,select,button {width:100%;padding:10px;margin:5px 0;border-radius:6px;border:none;}
+button {background:#2563eb;color:white;}
+.hidden{display:none;}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🚀 AdLaunch Hub (Deployable Demo)</h2>
+<p>Frontend-only deployable version</p>
+</header>
+
+<div class="container">
+
+<div id="auth">
+<h3>Login</h3>
+<input id="user" placeholder="Username">
+<select id="role">
+<option value="buyer">Buyer</option>
+<option value="seller">Seller</option>
+<option value="admin">Admin</option>
+</select>
+<button onclick="login()">Enter</button>
+</div>
+
+<div id="app" class="hidden">
+
+<h3>Welcome <span id="name"></span></h3>
+
+<div id="seller" class="hidden">
+<h3>Create Listing</h3>
+<input id="title" placeholder="Title">
+<input id="price" placeholder="Price">
+<button onclick="create()">Submit</button>
+</div>
+
+<div id="admin" class="hidden">
+<h3>Admin Approval</h3>
+<div id="adminList"></div>
+</div>
+
+<h3>Marketplace</h3>
+<div id="market"></div>
+
+</div>
+
+</div>
+
+<script>
+let userData=null;
+
+function db(key){
+ return JSON.parse(localStorage.getItem(key))||[];
+}
+function save(key,data){
+ localStorage.setItem(key,JSON.stringify(data));
+}
+
+function login(){
+ let name=user.value;
+ let role=document.getElementById('role').value;
+ if(!name) return alert("Enter name");
+
+ userData={name,role};
+ auth.classList.add('hidden');
+ app.classList.remove('hidden');
+ document.getElementById('name').innerText=name+" ("+role+")";
+
+ if(role==='seller') seller.classList.remove('hidden');
+ if(role==='admin') admin.classList.remove('hidden');
+
+ load();
+}
+
+function create(){
+ let listings=db('listings');
+ listings.push({
+  title:title.value,
+  price:price.value,
+  seller:userData.name,
+  status:'pending'
+ });
+ save('listings',listings);
+ load();
+}
+
+function approve(i){
+ let listings=db('listings');
+ listings[i].status='approved';
+ save('listings',listings);
+ load();
+}
+
+function load(){
+ let listings=db('listings');
+
+ market.innerHTML="";
+ adminList.innerHTML="";
+
+ listings.forEach((l,i)=>{
+  if(l.status==='approved'){
+   market.innerHTML+=`
+   <div class='card'>
+   <h4>${l.title}</h4>
+   <p>$${l.price}</p>
+   </div>`;
+  }
+
+  if(l.status==='pending' && userData.role==='admin'){
+   adminList.innerHTML+=`
+   <div class='card'>
+   <h4>${l.title}</h4>
+   <button onclick="approve(${i})">Approve</button>
+   </div>`;
+  }
+ });
+}
+</script>
+
+</body>
+</html>
